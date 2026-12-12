@@ -71,6 +71,7 @@ struct AppState {
     Board enemyBoard{1102, 330, true};
 
     Button startButton{ {780.0f, 440.0f, 360.0f, 90.0f} };
+    Button resumeButton{ {780.0f, 440.0f, 360.0f, 90.0f} };
     Button quitButton{ {780.0f, 540.0f, 360.0f, 90.0f} };
 };
 
@@ -87,6 +88,7 @@ SDL_AppResult SDL_AppInit(void** appstate, int argc, char* argv[]) {
     }
 
     state->startButton.loadTexture(state->renderer, "assets/startButton.png", "assets/startButtonHover.png");
+    state->resumeButton.loadTexture(state->renderer, "assets/resumeButton.png", "assets/resumeButtonHover.png");
     state->quitButton.loadTexture(state->renderer, "assets/quitButton.png", "assets/quitButtonHover.png");
 
     *appstate = state;
@@ -106,6 +108,7 @@ SDL_AppResult SDL_AppEvent(void* appstate, SDL_Event* event) {
             if (event->type == SDL_EVENT_MOUSE_MOTION)
             {
                 state->startButton.isHovered = state->startButton.contains(event->motion.x, event->motion.y);
+                state->resumeButton.isHovered = state->resumeButton.contains(event->motion.x, event->motion.y);
                 state->quitButton.isHovered = state->quitButton.contains(event->motion.x, event->motion.y);
             }
             else if (event->type == SDL_EVENT_MOUSE_BUTTON_DOWN && event->button.button == SDL_BUTTON_LEFT)
@@ -131,6 +134,23 @@ SDL_AppResult SDL_AppEvent(void* appstate, SDL_Event* event) {
             break;
 
         case GameState::Paused:
+            if (event->type == SDL_EVENT_MOUSE_MOTION)
+            {
+                state->quitButton.isHovered = state->quitButton.contains(event->motion.x, event->motion.y);
+                state->resumeButton.isHovered = state->resumeButton.contains(event->motion.x, event->motion.y);
+            }
+            else if (event->type == SDL_EVENT_MOUSE_BUTTON_DOWN && event->button.button == SDL_BUTTON_LEFT)
+            {
+                if (state->resumeButton.contains(event->button.x, event->button.y))
+                {
+                    state->currentState = GameState::Playing;
+                }
+                else if (state->quitButton.contains(event->button.x, event->button.y))
+                {
+                    return SDL_APP_SUCCESS;
+                }
+            }
+
             if (event->type == SDL_EVENT_KEY_DOWN && event->key.key == SDLK_ESCAPE)
             {
                 state->currentState = GameState::Playing;
@@ -164,6 +184,8 @@ SDL_AppResult SDL_AppIterate(void* appstate) {
     else
     {
         SDL_SetRenderDrawColor(state->renderer, 25, 130, 200, SDL_ALPHA_OPAQUE);
+        state->resumeButton.render(state->renderer);
+        state->quitButton.render(state->renderer);
     }
 
     SDL_RenderPresent(state->renderer);
@@ -175,6 +197,7 @@ void SDL_AppQuit(void* appstate, SDL_AppResult result) {
     if (state) {
         state->startButton.destroy();
         state->quitButton.destroy();
+        state->resumeButton.destroy();
         SDL_DestroyRenderer(state->renderer);
         SDL_DestroyWindow(state->window);
         delete state;
