@@ -1,5 +1,6 @@
 #include "board.hpp"
 #include <random>
+#include <algorithm>
 
 Board::Board(int x, int y, bool isEnemy) : offset_x(x), offset_y(y), enemy(isEnemy) {};
 
@@ -10,14 +11,7 @@ void Board::handleClick(float mouseX, float mouseY)
         int col = static_cast<int>(mouseX - offset_x) / step;
         int row = static_cast<int>(mouseY - offset_y) / step;
 
-        if (col >= 0 && col < gridSize && row >= 0 && row < gridSize && cells[row][col] == CellState::Ship)
-        {
-            cells[row][col] = CellState::Hit;
-        }
-        else if (col >= 0 && col < gridSize && row >= 0 && row < gridSize && cells[row][col] == CellState::Empty)
-        {
-            cells[row][col] = CellState::Miss;
-        }
+        shoot(row, col);
     }
 }
 
@@ -102,6 +96,24 @@ bool Board::placeShip(int row, int col, int lenght, bool horizontal)
     }
 }
 
+bool Board::sunkFleet() const
+{
+    if (fleet.empty())
+    {
+        return false;
+    }
+
+    for (const Ship& ship : fleet)
+    {
+        if (!ship.isSunk())
+        {
+            return false;
+        }
+    }
+
+    return true;
+}
+
 void Board::randomShips()
 {
     clear();
@@ -155,6 +167,10 @@ void Board::render(SDL_Renderer* renderer, bool hideShips) const
             {
                 SDL_SetRenderDrawColor(renderer, 20, 160, 60, SDL_ALPHA_OPAQUE);
             }
+            else if (cellState == CellState::Sunk)
+            {
+                SDL_SetRenderDrawColor(renderer, 111, 111, 111, SDL_ALPHA_OPAQUE);
+            }
 
             SDL_FRect cellOne = {
                 static_cast<float>(offset_x + col * step),
@@ -166,4 +182,51 @@ void Board::render(SDL_Renderer* renderer, bool hideShips) const
             SDL_RenderFillRect(renderer, &cellOne);
         }
     }
+}
+
+ShotResult Board::shoot(int row, int col)
+{
+    if (row < 0 || col < 0 || row >= gridSize || col >= gridSize)
+    {
+        return ShotResult::Invalid;
+    }
+    if (cells[row][col] == CellState::Empty)
+    {   
+        cells[row][col] = CellState::Miss;
+        return ShotResult::Miss;
+    }
+    if (cells[row][col] != CellState::Ship)
+    {
+        return ShotResult::Invalid;
+    }
+
+    cells[row][col] = CellState::Hit;
+
+    for (Ship& ship : fleet)
+    {
+        if (ship.contains(row, col))
+        {
+            ship.hits++;
+
+            if (ship.isSunk())
+            {
+                for (int i = 0; i < ship.lenght; i++)
+                {
+                    if (ship.horizontal)
+                    {
+                        cells[ship.startRow][ship.startCol+i] = CellState::Sunk;
+                    }
+                    else
+                    {
+                        cells[ship.startRow+i][ship.startCol] = CellState::Sunk;
+                    }
+                }
+                return ShotResult::Sunk;
+            }
+
+            return ShotResult::Hit;
+        }
+    }
+
+    return ShotResult::Hit;
 }

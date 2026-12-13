@@ -175,6 +175,10 @@ SDL_AppResult SDL_AppIterate(void* appstate) {
     {
         state->playerBoard.render(state->renderer, false);
         state->enemyBoard.render(state->renderer, true);
+        if (state->enemyBoard.sunkFleet())
+        {
+            state->currentState = GameState::MainMenu;
+        }
     }
     else if (state->currentState == GameState::MainMenu)
     {

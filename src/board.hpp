@@ -2,13 +2,9 @@
 #include <SDL3/SDL.h>
 #include <vector>
 
-enum class CellState
-{
-    Empty,
-    Ship,
-    Hit,
-    Miss
-};
+enum class CellState { Empty, Ship, Hit, Miss, Sunk };
+
+enum class ShotResult { Invalid, Miss, Hit, Sunk };
 
 struct Ship
 {
@@ -21,14 +17,17 @@ struct Ship
 
     bool isSunk() const
     {
-        if (hits == lenght)
+        return hits >= lenght;
+    }
+
+    bool contains(int row, int col) const
+    {
+        if (horizontal)
         {
-            return true;
+            return row == startRow && col >= startCol && col < startCol + lenght;
         }
-        else
-        {
-            return false;
-        }
+
+        return col == startCol && row >= startRow && row < startRow + lenght;
     }
 };
 
@@ -52,8 +51,10 @@ class Board
         Board(int x, int y, bool isEnemy);
         void handleClick(float mouseX, float mouseY);
         void clear();
+        ShotResult shoot(int row, int col);
         bool canPlaceShip(int row, int col, int lenght, bool horizontal) const;
         bool placeShip(int row, int col, int lenght, bool horizontal);
+        bool sunkFleet() const;
         void setShip(int row, int col) { cells[row][col] = CellState::Ship; }
         void randomShips();
         void render(SDL_Renderer* renderer, bool hideShips = false) const;
