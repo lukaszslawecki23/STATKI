@@ -58,6 +58,8 @@ class Board
         void setShip(int row, int col) { cells[row][col] = CellState::Ship; }
         void randomShips();
         void render(SDL_Renderer* renderer, bool hideShips = false) const;
+        bool screenToGrid(float mouseX, float mouseY, int& outRow, int& outCol) const;
+        void renderPlacementPreview(SDL_Renderer* renderer, int row, int col, int length, bool horizontal) const;
 
         int getGridSize() const { return gridSize; }
 };

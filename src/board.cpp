@@ -230,3 +230,58 @@ ShotResult Board::shoot(int row, int col)
 
     return ShotResult::Hit;
 }
+
+bool Board::screenToGrid(float mouseX, float mouseY, int& outRow, int& outCol) const
+{
+    if (mouseX < offset_x || mouseY < offset_y)
+    {
+        return false;
+    }
+
+    int col = static_cast<int>(mouseX - offset_x) / step;
+    int row = static_cast<int>(mouseY - offset_y) / step;
+
+    if (col >= 0 && col < gridSize && row >= 0 && row < gridSize)
+    {
+        outRow = row;
+        outCol = col;
+        return true;
+    }
+
+    return false;
+}
+
+void Board::renderPlacementPreview(SDL_Renderer* renderer, int row, int col, int length, bool horizontal) const
+{
+    if (row < 0 || col < 0 || row >= gridSize || col >= gridSize) return;
+
+    bool valid = canPlaceShip(row, col, length, horizontal);
+
+    SDL_SetRenderDrawBlendMode(renderer, SDL_BLENDMODE_BLEND);
+    if (valid)
+    {
+        SDL_SetRenderDrawColor(renderer, 50, 220, 90, 150);
+    }
+    else
+    {
+        SDL_SetRenderDrawColor(renderer, 220, 50, 50, 150);
+    }
+
+    for (int i = 0; i < length; ++i) 
+    {
+        int r = row + (horizontal ? 0 : i);
+        int c = col + (horizontal ? i : 0);
+        
+        if (r >= 0 && r < gridSize && c >= 0 && c < gridSize) 
+        {
+            SDL_FRect previewRect = {
+                static_cast<float>(offset_x + c * step),
+                static_cast<float>(offset_y + r * step),
+                static_cast<float>(cell_size),
+                static_cast<float>(cell_size)
+            };
+            SDL_RenderFillRect(renderer, &previewRect);
+        }
+    }
+    SDL_SetRenderDrawBlendMode(renderer, SDL_BLENDMODE_NONE);
+}
